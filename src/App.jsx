@@ -8,27 +8,43 @@ import CartDrawer from './components/CartDrawer';
 import CheckoutModal from './components/CheckoutModal';
 import AuthModal from './components/AuthModal';
 import OrderHistoryModal from './components/OrderHistoryModal';
+import AdminDashboard from './components/AdminDashboard';
 import NotificationToast from './components/NotificationToast';
 import Footer from './components/Footer';
 
-import { INITIAL_PRODUCTS } from './data/initialProducts';
+import { INITIAL_PRODUCTS, CATEGORIES as DEFAULT_CATEGORIES } from './data/initialProducts';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 
 export default function App() {
-  const [products, setProducts] = useState(INITIAL_PRODUCTS);
+  // Categories state (allows admins to add new categories at runtime)
+  const [categories, setCategories] = useState(() => {
+    const saved = localStorage.getItem('furniq_categories');
+    return saved ? JSON.parse(saved) : DEFAULT_CATEGORIES;
+  });
+
+  // Products state (allows admins to add new products at runtime)
+  const [products, setProducts] = useState(() => {
+    const saved = localStorage.getItem('furniq_products');
+    return saved ? JSON.parse(saved) : INITIAL_PRODUCTS;
+  });
+
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Cart state persisted in localStorage
+  // Cart state
   const [cartItems, setCartItems] = useState(() => {
     const saved = localStorage.getItem('furniq_cart');
     return saved ? JSON.parse(saved) : [];
   });
 
-  // User Auth & Orders state
+  // User & Admin session
   const [user, setUser] = useState(() => {
     const savedUser = localStorage.getItem('furniq_user');
     return savedUser ? JSON.parse(savedUser) : null;
+  });
+
+  const [isAdmin, setIsAdmin] = useState(() => {
+    return localStorage.getItem('furniq_is_admin') === 'true';
   });
 
   const [orders, setOrders] = useState(() => {
@@ -42,24 +58,35 @@ export default function App() {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isOrdersOpen, setIsOrdersOpen] = useState(false);
+  const [isAdminOpen, setIsAdminOpen] = useState(false);
 
   // Toasts
   const [toasts, setToasts] = useState([]);
 
-  // Save cart to local storage
+  // Save state updates to local storage
+  useEffect(() => {
+    localStorage.setItem('furniq_categories', JSON.stringify(categories));
+  }, [categories]);
+
+  useEffect(() => {
+    localStorage.setItem('furniq_products', JSON.stringify(products));
+  }, [products]);
+
   useEffect(() => {
     localStorage.setItem('furniq_cart', JSON.stringify(cartItems));
   }, [cartItems]);
 
-  // Save orders to local storage
   useEffect(() => {
     localStorage.setItem('furniq_orders', JSON.stringify(orders));
   }, [orders]);
 
-  // Sync Supabase data & Auth session if configured
+  useEffect(() => {
+    localStorage.setItem('furniq_is_admin', isAdmin ? 'true' : 'false');
+  }, [isAdmin]);
+
+  // Sync Supabase database & Auth session if configured
   useEffect(() => {
     if (isSupabaseConfigured && supabase) {
-      // Check current session
       supabase.auth.getSession().then(({ data: { session } }) => {
         if (session?.user) {
           setUser(session.user);
@@ -67,27 +94,23 @@ export default function App() {
         }
       });
 
-      // Listen for auth state changes
-      const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-        if (session?.user) {
-          setUser(session.user);
-          localStorage.setItem('furniq_user', JSON.stringify(session.user));
-        } else {
-          setUser(null);
-          localStorage.removeItem('furniq_user');
+      const fetchSupabaseData = async () => {
+        const { data: catData } = await supabase.from('categories').select('*');
+        if (catData && catData.length > 0) {
+          const formatted = [
+            { id: 'all', name: 'All Collections' },
+            ...catData.map(c => ({ id: c.slug || c.name, name: c.name }))
+          ];
+          setCategories(formatted);
         }
-      });
 
-      // Attempt fetching products from Supabase database
-      const fetchSupabaseProducts = async () => {
-        const { data, error } = await supabase.from('products').select('*');
-        if (!error && data && data.length > 0) {
-          setProducts(data);
+        const { data: prodData } = await supabase.from('products').select('*');
+        if (prodData && prodData.length > 0) {
+          setProducts(prodData);
         }
       };
-      fetchSupabaseProducts();
 
-      return () => subscription.unsubscribe();
+      fetchSupabaseData();
     }
   }, []);
 
@@ -97,6 +120,27 @@ export default function App() {
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 3000);
+  };
+
+  // Category & Product creation handlers (Admin)
+  const handleAddCategory = (newCategoryObj) => {
+    setCategories((prev) => [...prev, newCategoryObj]);
+    addToast(`Category "${newCategoryObj.name}" created!`);
+  };
+
+  const handleAddProduct = (newProduct) => {
+    setProducts((prev) => [newProduct, ...prev]);
+    addToast(`Product "${newProduct.name}" created & published!`);
+  };
+
+  const handleDeleteProduct = async (productId) => {
+    if (window.confirm('Are you sure you want to delete this product?')) {
+      setProducts((prev) => prev.filter((p) => p.id !== productId));
+      if (isSupabaseConfigured && supabase) {
+        await supabase.from('products').delete().eq('id', productId);
+      }
+      addToast('Product deleted from store', 'info');
+    }
   };
 
   // Cart operations
@@ -130,13 +174,12 @@ export default function App() {
     addToast('Item removed from cart', 'info');
   };
 
-  // Checkout Success Handler
+  // Order Success Handler
   const handleOrderSuccess = async (orderData) => {
     setOrders((prev) => [orderData, ...prev]);
     setCartItems([]);
     setIsCartOpen(false);
 
-    // Save to Supabase orders table if configured
     if (isSupabaseConfigured && supabase && user) {
       await supabase.from('orders').insert([
         {
@@ -155,7 +198,9 @@ export default function App() {
       await supabase.auth.signOut();
     }
     setUser(null);
+    setIsAdmin(false);
     localStorage.removeItem('furniq_user');
+    localStorage.removeItem('furniq_is_admin');
     addToast('Signed out successfully', 'info');
   };
 
@@ -170,12 +215,14 @@ export default function App() {
         cartCount={cartCount}
         onOpenCart={() => setIsCartOpen(true)}
         user={user}
+        isAdmin={isAdmin}
+        onOpenAdmin={() => setIsAdminOpen(true)}
         onOpenAuth={() => setIsAuthOpen(true)}
         onOpenOrders={() => setIsOrdersOpen(true)}
         onSignOut={handleSignOut}
       />
 
-      {/* Hero Spotlight */}
+      {/* Hero Banner */}
       <HeroSection
         onShopNowClick={() => {
           const el = document.getElementById('categories-section');
@@ -235,6 +282,23 @@ export default function App() {
           localStorage.setItem('furniq_user', JSON.stringify(authedUser));
           addToast(`Welcome ${authedUser.email || 'User'}!`);
         }}
+        onAdminAuthSuccess={(adminUser) => {
+          setUser(adminUser);
+          setIsAdmin(true);
+          setIsAdminOpen(true);
+          addToast('Welcome Admin! Admin Portal Enabled.');
+        }}
+      />
+
+      <AdminDashboard
+        isOpen={isAdminOpen}
+        onClose={() => setIsAdminOpen(false)}
+        categories={categories}
+        onAddCategory={handleAddCategory}
+        products={products}
+        onAddProduct={handleAddProduct}
+        onDeleteProduct={handleDeleteProduct}
+        orders={orders}
       />
 
       <OrderHistoryModal

@@ -125,6 +125,18 @@ git push origin main
 
 ---
 
+## 👑 Admin Portal & Product / Category Management
+
+Furniq includes a built-in **Store Admin Dashboard**:
+1. Click the **Admin Portal** button in the header navigation (or select Admin Mode in the Sign In modal).
+2. Enter your admin email (e.g. `admin@furniq.com`) and log in.
+3. Use the Admin Dashboard to:
+   - **Add New Products**: Specify title, price, original price, image URL, category, material, dimensions, and stock status.
+   - **Manage Existing Products**: Delete or review products in real-time.
+   - **Create New Categories**: Add new custom categories (e.g. *Gaming Desk*, *Luxury Console*) which instantly update the store filters!
+
+---
+
 ## 🎨 Furniq Product Catalog & Categories
 
 Your site features 4 primary table categories using your local assets in `images/`:

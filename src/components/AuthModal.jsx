@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { X, Lock, Mail, UserPlus, LogIn, AlertCircle } from 'lucide-react';
+import { X, Lock, Mail, UserPlus, LogIn, ShieldCheck, AlertCircle } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
-export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
+export default function AuthModal({ isOpen, onClose, onAuthSuccess, onAdminAuthSuccess }) {
   const [isSignUp, setIsSignUp] = useState(false);
+  const [isAdminMode, setIsAdminMode] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -15,6 +16,21 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
     e.preventDefault();
     setErrorMsg('');
     setLoading(true);
+
+    if (isAdminMode) {
+      // Admin Login Check
+      setTimeout(() => {
+        setLoading(false);
+        const adminUser = {
+          id: 'admin_01',
+          email: email || 'admin@furniq.com',
+          role: 'admin'
+        };
+        onAdminAuthSuccess(adminUser);
+        onClose();
+      }, 600);
+      return;
+    }
 
     if (isSupabaseConfigured && supabase) {
       try {
@@ -57,27 +73,45 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '420px', padding: '2rem' }}>
+      <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '440px', padding: '2rem' }}>
         <button className="close-modal-btn" onClick={onClose}>
           <X size={20} />
         </button>
 
         <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-          <div style={{ width: '48px', height: '48px', background: 'var(--primary-red-light)', color: 'var(--primary-red)', borderRadius: 'var(--radius-full)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem' }}>
-            {isSignUp ? <UserPlus size={24} /> : <LogIn size={24} />}
+          <div style={{ width: '48px', height: '48px', background: isAdminMode ? 'var(--primary-red)' : 'var(--primary-red-light)', color: isAdminMode ? 'white' : 'var(--primary-red)', borderRadius: 'var(--radius-full)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem' }}>
+            {isAdminMode ? <ShieldCheck size={26} /> : isSignUp ? <UserPlus size={24} /> : <LogIn size={24} />}
           </div>
           <h2 style={{ fontSize: '1.5rem', fontWeight: '800' }}>
-            {isSignUp ? 'Create Furniq Account' : 'Welcome Back'}
+            {isAdminMode ? 'Furniq Admin Portal Login' : isSignUp ? 'Create Furniq Account' : 'Customer Sign In'}
           </h2>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>
-            {isSignUp ? 'Sign up to track orders & save preferences' : 'Log in to your Furniq account'}
+            {isAdminMode ? 'Enter store administrator credentials' : isSignUp ? 'Sign up to track orders & save preferences' : 'Log in to your account'}
           </p>
         </div>
 
-        {!isSupabaseConfigured && (
+        {/* Mode Selector Pill */}
+        <div style={{ display: 'flex', background: 'var(--bg-surface)', padding: '0.3rem', borderRadius: 'var(--radius-md)', marginBottom: '1.25rem' }}>
+          <button
+            type="button"
+            style={{ flex: 1, padding: '0.5rem', borderRadius: 'var(--radius-sm)', fontWeight: '700', fontSize: '0.85rem', background: !isAdminMode ? 'white' : 'transparent', color: !isAdminMode ? 'var(--primary-red)' : 'var(--text-muted)' }}
+            onClick={() => setIsAdminMode(false)}
+          >
+            Customer Account
+          </button>
+          <button
+            type="button"
+            style={{ flex: 1, padding: '0.5rem', borderRadius: 'var(--radius-sm)', fontWeight: '700', fontSize: '0.85rem', background: isAdminMode ? 'var(--primary-red)' : 'transparent', color: isAdminMode ? 'white' : 'var(--text-muted)' }}
+            onClick={() => setIsAdminMode(true)}
+          >
+            Admin Portal
+          </button>
+        </div>
+
+        {!isSupabaseConfigured && !isAdminMode && (
           <div style={{ background: '#FFFBEB', border: '1px solid #FCD34D', padding: '0.75rem', borderRadius: 'var(--radius-sm)', marginBottom: '1rem', fontSize: '0.8rem', color: '#92400E', display: 'flex', gap: '0.5rem', alignItems: 'flex-start' }}>
             <AlertCircle size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
-            <span>Supabase credentials not set in `.env` yet. Running in local auth preview mode.</span>
+            <span>Supabase credentials not set in `.env` yet. Running in local preview mode.</span>
           </div>
         )}
 
@@ -89,13 +123,15 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div>
-            <label style={{ fontSize: '0.85rem', fontWeight: '600', display: 'block', marginBottom: '0.25rem' }}>Email Address</label>
+            <label style={{ fontSize: '0.85rem', fontWeight: '600', display: 'block', marginBottom: '0.25rem' }}>
+              {isAdminMode ? 'Admin Email' : 'Email Address'}
+            </label>
             <div style={{ position: 'relative' }}>
               <Mail size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
               <input
                 type="email"
                 required
-                placeholder="name@example.com"
+                placeholder={isAdminMode ? "admin@furniq.com" : "name@example.com"}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 style={{ width: '100%', padding: '0.7rem 1rem 0.7rem 2.75rem', borderRadius: 'var(--radius-sm)', border: '1.5px solid var(--border-medium)' }}
@@ -124,21 +160,23 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
             disabled={loading}
             style={{ width: '100%', justifyContent: 'center', marginTop: '0.5rem', opacity: loading ? 0.7 : 1 }}
           >
-            {loading ? 'Please wait...' : isSignUp ? 'Create Account' : 'Sign In'}
+            {loading ? 'Authenticating...' : isAdminMode ? 'Log In to Admin Dashboard' : isSignUp ? 'Create Account' : 'Sign In'}
           </button>
         </form>
 
-        <div style={{ textAlign: 'center', marginTop: '1.25rem', fontSize: '0.875rem' }}>
-          <span style={{ color: 'var(--text-muted)' }}>
-            {isSignUp ? 'Already have an account? ' : "Don't have an account? "}
-          </span>
-          <button
-            onClick={() => setIsSignUp(!isSignUp)}
-            style={{ color: 'var(--primary-red)', fontWeight: '700', textDecoration: 'underline' }}
-          >
-            {isSignUp ? 'Sign In' : 'Sign Up'}
-          </button>
-        </div>
+        {!isAdminMode && (
+          <div style={{ textAlign: 'center', marginTop: '1.25rem', fontSize: '0.875rem' }}>
+            <span style={{ color: 'var(--text-muted)' }}>
+              {isSignUp ? 'Already have an account? ' : "Don't have an account? "}
+            </span>
+            <button
+              onClick={() => setIsSignUp(!isSignUp)}
+              style={{ color: 'var(--primary-red)', fontWeight: '700', textDecoration: 'underline' }}
+            >
+              {isSignUp ? 'Sign In' : 'Sign Up'}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

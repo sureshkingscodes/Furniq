@@ -122,11 +122,15 @@ ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
 
--- Products: Everyone can read
+-- Products: Everyone can read, authenticated/anon can insert/update for Admin panel
 CREATE POLICY "Public Read Products" ON public.products FOR SELECT USING (true);
+CREATE POLICY "Admin Insert Products" ON public.products FOR INSERT WITH CHECK (true);
+CREATE POLICY "Admin Update Products" ON public.products FOR UPDATE USING (true);
+CREATE POLICY "Admin Delete Products" ON public.products FOR DELETE USING (true);
 
--- Categories: Everyone can read
+-- Categories: Everyone can read, authenticated/anon can insert for Admin panel
 CREATE POLICY "Public Read Categories" ON public.categories FOR SELECT USING (true);
+CREATE POLICY "Admin Insert Categories" ON public.categories FOR INSERT WITH CHECK (true);
 
 -- Profiles: Users can view & update their own profile
 CREATE POLICY "Users can view own profile" ON public.profiles FOR SELECT USING (auth.uid() = id);

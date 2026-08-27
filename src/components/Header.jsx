@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShoppingBag, Search, User, LogOut, PackageCheck, Layers } from 'lucide-react';
+import { ShoppingBag, Search, User, LogOut, PackageCheck, Layers, ShieldCheck } from 'lucide-react';
 
 export default function Header({
   searchTerm,
@@ -7,6 +7,8 @@ export default function Header({
   cartCount,
   onOpenCart,
   user,
+  isAdmin,
+  onOpenAdmin,
   onOpenAuth,
   onOpenOrders,
   onSignOut
@@ -38,6 +40,17 @@ export default function Header({
 
         {/* Navigation Actions */}
         <div className="nav-actions">
+          {/* Admin Portal Button */}
+          <button
+            className="btn-outline-red"
+            onClick={onOpenAdmin}
+            style={{ padding: '0.45rem 0.9rem', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem', background: isAdmin ? 'var(--primary-red)' : 'transparent', color: isAdmin ? 'white' : 'var(--primary-red)' }}
+            title="Open Store Admin Dashboard"
+          >
+            <ShieldCheck size={18} />
+            <span>{isAdmin ? 'Admin Dashboard' : 'Admin Portal'}</span>
+          </button>
+
           {/* User Account / Auth */}
           {user ? (
             <div className="user-menu" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -49,13 +62,12 @@ export default function Header({
                 <PackageCheck size={20} />
               </button>
               <button
-                className="btn-outline-red"
+                className="icon-btn"
                 onClick={onSignOut}
-                style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}
                 title="Sign Out"
+                style={{ color: '#EF4444' }}
               >
-                <LogOut size={16} />
-                <span>Sign Out</span>
+                <LogOut size={18} />
               </button>
             </div>
           ) : (
