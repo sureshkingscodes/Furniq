@@ -57,6 +57,7 @@ export default function App() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [authModalAdminMode, setAuthModalAdminMode] = useState(false);
   const [isOrdersOpen, setIsOrdersOpen] = useState(false);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
 
@@ -216,8 +217,18 @@ export default function App() {
         onOpenCart={() => setIsCartOpen(true)}
         user={user}
         isAdmin={isAdmin}
-        onOpenAdmin={() => setIsAdminOpen(true)}
-        onOpenAuth={() => setIsAuthOpen(true)}
+        onOpenAdmin={() => {
+          if (isAdmin) {
+            setIsAdminOpen(true);
+          } else {
+            setAuthModalAdminMode(true);
+            setIsAuthOpen(true);
+          }
+        }}
+        onOpenAuth={() => {
+          setAuthModalAdminMode(false);
+          setIsAuthOpen(true);
+        }}
         onOpenOrders={() => setIsOrdersOpen(true)}
         onSignOut={handleSignOut}
       />
@@ -276,7 +287,11 @@ export default function App() {
 
       <AuthModal
         isOpen={isAuthOpen}
-        onClose={() => setIsAuthOpen(false)}
+        initialAdminMode={authModalAdminMode}
+        onClose={() => {
+          setIsAuthOpen(false);
+          setAuthModalAdminMode(false);
+        }}
         onAuthSuccess={(authedUser) => {
           setUser(authedUser);
           localStorage.setItem('furniq_user', JSON.stringify(authedUser));
@@ -286,7 +301,7 @@ export default function App() {
           setUser(adminUser);
           setIsAdmin(true);
           setIsAdminOpen(true);
-          addToast('Welcome Admin! Admin Portal Enabled.');
+          addToast('Welcome Admin! Admin Dashboard Access Granted.');
         }}
       />
 
