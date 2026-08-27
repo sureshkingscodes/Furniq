@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Lock, Mail, UserPlus, LogIn, ShieldCheck, AlertCircle } from 'lucide-react';
+import { X, Lock, Mail, UserPlus, LogIn, ShieldCheck, AlertCircle, KeyRound } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 export default function AuthModal({ isOpen, onClose, onAuthSuccess, onAdminAuthSuccess }) {
@@ -12,23 +12,34 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, onAdminAuthS
 
   if (!isOpen) return null;
 
+  // Configured or Default Admin Credentials
+  const ADMIN_EMAIL = import.meta.env.VITE_ADMIN_EMAIL || 'admin@furniq.com';
+  const ADMIN_PASSWORD = import.meta.env.VITE_ADMIN_PASSWORD || 'admin123';
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
     setLoading(true);
 
     if (isAdminMode) {
-      // Admin Login Check
+      // Validate Admin Credentials
       setTimeout(() => {
         setLoading(false);
-        const adminUser = {
-          id: 'admin_01',
-          email: email || 'admin@furniq.com',
-          role: 'admin'
-        };
-        onAdminAuthSuccess(adminUser);
-        onClose();
-      }, 600);
+        const trimmedEmail = email.trim().toLowerCase();
+        const targetEmail = ADMIN_EMAIL.trim().toLowerCase();
+
+        if (trimmedEmail === targetEmail && password === ADMIN_PASSWORD) {
+          const adminUser = {
+            id: 'admin_master_01',
+            email: ADMIN_EMAIL,
+            role: 'admin'
+          };
+          onAdminAuthSuccess(adminUser);
+          onClose();
+        } else {
+          setErrorMsg('Invalid Admin User ID or Password. Please enter the correct admin credentials.');
+        }
+      }, 500);
       return;
     }
 
@@ -58,7 +69,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, onAdminAuthS
         setLoading(false);
       }
     } else {
-      // Local fallback auth session
+      // Local fallback customer auth session
       setTimeout(() => {
         setLoading(false);
         const mockUser = {
@@ -67,7 +78,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, onAdminAuthS
         };
         onAuthSuccess(mockUser);
         onClose();
-      }, 600);
+      }, 500);
     }
   };
 
@@ -78,35 +89,46 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, onAdminAuthS
           <X size={20} />
         </button>
 
-        <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-          <div style={{ width: '48px', height: '48px', background: isAdminMode ? 'var(--primary-red)' : 'var(--primary-red-light)', color: isAdminMode ? 'white' : 'var(--primary-red)', borderRadius: 'var(--radius-full)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem' }}>
-            {isAdminMode ? <ShieldCheck size={26} /> : isSignUp ? <UserPlus size={24} /> : <LogIn size={24} />}
+        <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
+          <div style={{ width: '52px', height: '52px', background: isAdminMode ? 'var(--primary-red)' : 'var(--primary-red-light)', color: isAdminMode ? 'white' : 'var(--primary-red)', borderRadius: 'var(--radius-full)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.75rem', boxShadow: isAdminMode ? 'var(--shadow-red)' : 'none' }}>
+            {isAdminMode ? <ShieldCheck size={28} /> : isSignUp ? <UserPlus size={24} /> : <LogIn size={24} />}
           </div>
           <h2 style={{ fontSize: '1.5rem', fontWeight: '800' }}>
-            {isAdminMode ? 'Furniq Admin Portal Login' : isSignUp ? 'Create Furniq Account' : 'Customer Sign In'}
+            {isAdminMode ? 'Furniq Admin Portal' : isSignUp ? 'Create Furniq Account' : 'Customer Sign In'}
           </h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>
-            {isAdminMode ? 'Enter store administrator credentials' : isSignUp ? 'Sign up to track orders & save preferences' : 'Log in to your account'}
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+            {isAdminMode ? 'Enter store administrator User ID & Password' : isSignUp ? 'Sign up to track orders & save preferences' : 'Log in to your customer account'}
           </p>
         </div>
 
-        {/* Mode Selector Pill */}
+        {/* Mode Selector Tab */}
         <div style={{ display: 'flex', background: 'var(--bg-surface)', padding: '0.3rem', borderRadius: 'var(--radius-md)', marginBottom: '1.25rem' }}>
           <button
             type="button"
-            style={{ flex: 1, padding: '0.5rem', borderRadius: 'var(--radius-sm)', fontWeight: '700', fontSize: '0.85rem', background: !isAdminMode ? 'white' : 'transparent', color: !isAdminMode ? 'var(--primary-red)' : 'var(--text-muted)' }}
-            onClick={() => setIsAdminMode(false)}
+            style={{ flex: 1, padding: '0.55rem', borderRadius: 'var(--radius-sm)', fontWeight: '700', fontSize: '0.85rem', background: !isAdminMode ? 'white' : 'transparent', color: !isAdminMode ? 'var(--primary-red)' : 'var(--text-muted)', boxShadow: !isAdminMode ? 'var(--shadow-subtle)' : 'none' }}
+            onClick={() => { setIsAdminMode(false); setErrorMsg(''); }}
           >
             Customer Account
           </button>
           <button
             type="button"
-            style={{ flex: 1, padding: '0.5rem', borderRadius: 'var(--radius-sm)', fontWeight: '700', fontSize: '0.85rem', background: isAdminMode ? 'var(--primary-red)' : 'transparent', color: isAdminMode ? 'white' : 'var(--text-muted)' }}
-            onClick={() => setIsAdminMode(true)}
+            style={{ flex: 1, padding: '0.55rem', borderRadius: 'var(--radius-sm)', fontWeight: '700', fontSize: '0.85rem', background: isAdminMode ? 'var(--primary-red)' : 'transparent', color: isAdminMode ? 'white' : 'var(--text-muted)', boxShadow: isAdminMode ? 'var(--shadow-red)' : 'none' }}
+            onClick={() => { setIsAdminMode(true); setErrorMsg(''); }}
           >
             Admin Portal
           </button>
         </div>
+
+        {/* Admin Credentials Info Box */}
+        {isAdminMode && (
+          <div style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', padding: '0.75rem', borderRadius: 'var(--radius-sm)', marginBottom: '1.25rem', fontSize: '0.825rem', color: '#1E40AF' }}>
+            <div style={{ fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.25rem' }}>
+              <KeyRound size={15} /> Store Admin Login Credentials:
+            </div>
+            <div><strong>User ID:</strong> <code style={{ background: '#DBEAFE', padding: '0.1rem 0.3rem', borderRadius: '4px' }}>admin@furniq.com</code></div>
+            <div><strong>Password:</strong> <code style={{ background: '#DBEAFE', padding: '0.1rem 0.3rem', borderRadius: '4px' }}>admin123</code></div>
+          </div>
+        )}
 
         {!isSupabaseConfigured && !isAdminMode && (
           <div style={{ background: '#FFFBEB', border: '1px solid #FCD34D', padding: '0.75rem', borderRadius: 'var(--radius-sm)', marginBottom: '1rem', fontSize: '0.8rem', color: '#92400E', display: 'flex', gap: '0.5rem', alignItems: 'flex-start' }}>
@@ -116,15 +138,16 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, onAdminAuthS
         )}
 
         {errorMsg && (
-          <div style={{ background: '#FEF2F2', border: '1px solid #FCA5A5', color: '#991B1B', padding: '0.75rem', borderRadius: 'var(--radius-sm)', marginBottom: '1rem', fontSize: '0.85rem' }}>
-            {errorMsg}
+          <div style={{ background: '#FEF2F2', border: '1px solid #FCA5A5', color: '#991B1B', padding: '0.75rem', borderRadius: 'var(--radius-sm)', marginBottom: '1rem', fontSize: '0.85rem', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <AlertCircle size={18} style={{ flexShrink: 0 }} />
+            <span>{errorMsg}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div>
             <label style={{ fontSize: '0.85rem', fontWeight: '600', display: 'block', marginBottom: '0.25rem' }}>
-              {isAdminMode ? 'Admin Email' : 'Email Address'}
+              {isAdminMode ? 'Admin User ID / Email' : 'Email Address'}
             </label>
             <div style={{ position: 'relative' }}>
               <Mail size={18} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />

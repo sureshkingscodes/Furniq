@@ -129,7 +129,10 @@ git push origin main
 
 Furniq includes a built-in **Store Admin Dashboard**:
 1. Click the **Admin Portal** button in the header navigation (or select Admin Mode in the Sign In modal).
-2. Enter your admin email (e.g. `admin@furniq.com`) and log in.
+2. Enter the **Admin Login Credentials**:
+   - **Admin User ID / Email**: `admin@furniq.com`
+   - **Admin Password**: `admin123`
+   *(You can also customize these credentials in your `.env` file via `VITE_ADMIN_EMAIL` and `VITE_ADMIN_PASSWORD`)*.
 3. Use the Admin Dashboard to:
    - **Add New Products**: Specify title, price, original price, image URL, category, material, dimensions, and stock status.
    - **Manage Existing Products**: Delete or review products in real-time.
