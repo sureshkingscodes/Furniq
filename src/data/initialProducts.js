@@ -14,7 +14,7 @@ export const INITIAL_PRODUCTS = [
     category: 'Client Table',
     price: 24999,
     originalPrice: 29999,
-    purchasePrice: 16500, // Wholesale / Manufacturing Cost
+    purchasePrice: 16500,
     rating: 4.9,
     reviews: 38,
     image: '/images/Client Table/Image 1.jpg',

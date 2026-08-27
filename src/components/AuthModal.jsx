@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, Lock, Mail, UserPlus, LogIn, ShieldCheck, AlertCircle, KeyRound } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Lock, Mail, UserPlus, LogIn, ShieldCheck, AlertCircle, KeyRound, ArrowRight } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 export default function AuthModal({ isOpen, onClose, onAuthSuccess, onAdminAuthSuccess, initialAdminMode = false }) {
@@ -9,6 +9,14 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, onAdminAuthS
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  // Sync state whenever modal opens or initialAdminMode changes
+  useEffect(() => {
+    if (isOpen) {
+      setIsAdminMode(initialAdminMode);
+      setErrorMsg('');
+    }
+  }, [isOpen, initialAdminMode]);
 
   if (!isOpen) return null;
 
@@ -21,14 +29,14 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, onAdminAuthS
     setErrorMsg('');
     setLoading(true);
 
-    if (isAdminMode) {
-      // Validate Admin Credentials
+    const trimmedEmail = email.trim().toLowerCase();
+    const targetAdminEmail = ADMIN_EMAIL.trim().toLowerCase();
+
+    // Auto-detect Admin credentials in both Admin Mode AND Customer mode
+    if (isAdminMode || (trimmedEmail === targetAdminEmail && password === ADMIN_PASSWORD)) {
       setTimeout(() => {
         setLoading(false);
-        const trimmedEmail = email.trim().toLowerCase();
-        const targetEmail = ADMIN_EMAIL.trim().toLowerCase();
-
-        if (trimmedEmail === targetEmail && password === ADMIN_PASSWORD) {
+        if (trimmedEmail === targetAdminEmail && password === ADMIN_PASSWORD) {
           const adminUser = {
             id: 'admin_master_01',
             email: ADMIN_EMAIL,
@@ -37,7 +45,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, onAdminAuthS
           onAdminAuthSuccess(adminUser);
           onClose();
         } else {
-          setErrorMsg('Invalid Admin User ID or Password. Please enter the correct admin credentials.');
+          setErrorMsg('Invalid Admin User ID or Password. Correct credentials: admin@furniq.com / admin123');
         }
       }, 400);
       return;
@@ -89,23 +97,62 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, onAdminAuthS
           <X size={20} />
         </button>
 
+        {/* Mode Selector Header Pill */}
+        <div style={{ display: 'flex', background: 'var(--bg-surface)', padding: '0.3rem', borderRadius: 'var(--radius-md)', marginBottom: '1.5rem', border: '1px solid var(--border-medium)' }}>
+          <button
+            type="button"
+            style={{
+              flex: 1,
+              padding: '0.6rem',
+              borderRadius: 'var(--radius-sm)',
+              fontWeight: '700',
+              fontSize: '0.85rem',
+              background: !isAdminMode ? 'white' : 'transparent',
+              color: !isAdminMode ? 'var(--primary-red)' : 'var(--text-muted)',
+              boxShadow: !isAdminMode ? 'var(--shadow-subtle)' : 'none',
+              transition: 'var(--transition-fast)'
+            }}
+            onClick={() => { setIsAdminMode(false); setErrorMsg(''); }}
+          >
+            Customer Sign In
+          </button>
+
+          <button
+            type="button"
+            style={{
+              flex: 1,
+              padding: '0.6rem',
+              borderRadius: 'var(--radius-sm)',
+              fontWeight: '700',
+              fontSize: '0.85rem',
+              background: isAdminMode ? 'var(--primary-red)' : 'transparent',
+              color: isAdminMode ? 'white' : 'var(--text-muted)',
+              boxShadow: isAdminMode ? 'var(--shadow-red)' : 'none',
+              transition: 'var(--transition-fast)'
+            }}
+            onClick={() => { setIsAdminMode(true); setErrorMsg(''); }}
+          >
+            🛡️ Admin Portal
+          </button>
+        </div>
+
         {/* Dedicated Admin Portal Mode */}
         {isAdminMode ? (
           <div>
-            <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-              <div style={{ width: '56px', height: '56px', background: 'var(--primary-red)', color: 'white', borderRadius: 'var(--radius-full)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.85rem', boxShadow: 'var(--shadow-red)' }}>
-                <ShieldCheck size={30} />
+            <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
+              <div style={{ width: '54px', height: '54px', background: 'var(--primary-red)', color: 'white', borderRadius: 'var(--radius-full)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.75rem', boxShadow: 'var(--shadow-red)' }}>
+                <ShieldCheck size={28} />
               </div>
-              <h2 style={{ fontSize: '1.6rem', fontWeight: '800', color: 'var(--text-heading)' }}>
+              <h2 style={{ fontSize: '1.5rem', fontWeight: '800', color: 'var(--text-heading)' }}>
                 Admin Portal Login
               </h2>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginTop: '0.25rem' }}>
-                Furniq Store Management & Financial Dashboard Access
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '0.25rem' }}>
+                Store Management & Financial Analytics Dashboard
               </p>
             </div>
 
             {/* Admin Credentials Quick Hint */}
-            <div style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', padding: '0.85rem 1rem', borderRadius: 'var(--radius-md)', marginBottom: '1.5rem', fontSize: '0.85rem', color: '#1E40AF' }}>
+            <div style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', padding: '0.85rem 1rem', borderRadius: 'var(--radius-md)', marginBottom: '1.25rem', fontSize: '0.85rem', color: '#1E40AF' }}>
               <div style={{ fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.35rem' }}>
                 <KeyRound size={16} /> Admin Login Credentials:
               </div>
@@ -126,7 +173,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, onAdminAuthS
               </div>
             )}
 
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div>
                 <label style={{ fontSize: '0.85rem', fontWeight: '700', display: 'block', marginBottom: '0.35rem', color: 'var(--text-heading)' }}>
                   Admin User ID / Email
@@ -174,7 +221,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, onAdminAuthS
         ) : (
           /* Customer Login / Register Mode */
           <div>
-            <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
+            <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
               <div style={{ width: '52px', height: '52px', background: 'var(--primary-red-light)', color: 'var(--primary-red)', borderRadius: 'var(--radius-full)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 0.75rem' }}>
                 {isSignUp ? <UserPlus size={24} /> : <LogIn size={24} />}
               </div>
@@ -194,7 +241,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, onAdminAuthS
             )}
 
             {errorMsg && (
-              <div style={{ background: '#FEF2F2', border: '1px solid #FCA5A5', color: '#991B1B', padding: '0.75rem', borderRadius: 'var(--radius-sm)', marginBottom: '1rem', fontSize: '0.85rem', fontWeight: '600' }}>
+              <div style={{ background: '#FEF2F2', border: '1px solid #FCA5A5', color: '#991B1B', padding: '0.75rem 1rem', borderRadius: 'var(--radius-sm)', marginBottom: '1rem', fontSize: '0.85rem', fontWeight: '600' }}>
                 {errorMsg}
               </div>
             )}
